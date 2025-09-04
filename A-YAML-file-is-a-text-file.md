@@ -1,4 +1,4 @@
-# 1. Basic blocks
+# 1. Basic YAML elements
 A YAML file is a text file containing many lines of strings.  
 At each line, it has the following possibilities:
 1. A scalar
@@ -14,7 +14,7 @@ output:
 ```
 filename: mpasout.nc
 ```
-4. A list: for 1-3, adding a leading `-` to make it an element of a list
+4. A list: for 1-4, adding a leading `-` to make it an element of a list
 ```
 - wate_vapor_mixing_ratio_wrt_moist_air
 ......
@@ -22,8 +22,11 @@ filename: mpasout.nc
   .....
 - filter: Bounds Check
 ...
+- - 1
+  - 2
+  - 3
 ```
-Note: if a line contains a bare `-`, it means `- null`, i.e. a list with one `null` element.
+Note: if a line contains a bare `-`, it means `- ~` or `- null`, i.e. a list with one `null` element.
 
 5. A comment, starting with `#`
 ```
