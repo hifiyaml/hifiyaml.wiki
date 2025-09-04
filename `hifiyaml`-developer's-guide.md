@@ -34,8 +34,8 @@ streams_file: ./streams.atmosphere
 deallocate non-da fields: true
 interpolation type: unstructured
 ```
-Note: If no needed extra indentations before a `-`, `hifiyaml` will add them internally, i.e. `-` will always be indented in side `hifiyaml`.    
-For the example in 1, the `iteration:` dictionary entry should be:
+Note: If no required extra indentations before a `-`, `hifiyaml` will add them internally, i.e. `-` will always be indented inside `hifiyaml`.    
+For the example in 1, the `iteration:` dictionary entry should actually be as follows (i.e. add two indentations after the `iterations:` line:
 ```
   iterations:
     - geometry:
