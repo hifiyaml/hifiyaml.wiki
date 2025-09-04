@@ -22,15 +22,16 @@ filename: mpasout.nc
 - filter: Bounds Check
 ...
 ```
-5. a comment starts with #
+Note: if a line contains a bare `-`, it means `- null`, i.e. a list with one `null` element.
+
+5. A comment, starting with `#`
 ```
 # Bounds Check (ObsValue)
 ```
 
-Note: for all 1-5, they may have leading empty spaces and trailing comments.
+Note: for all 1-5, they may have leading empty spaces and/or trailing comments.
 ```
                   name: MetaData/timeOffset # units: s
 ```
 
-
-7. 
+6. 
