@@ -46,4 +46,68 @@ For the example in 1, the `iterations/0` list entry should be as follows (i.e. a
       gradient norm reduction: 1e-3
       ninner: 50
 ```
-It is great to follow this rule. But since `-` is a special character, so most YAML parsers are flexible to handle the situation even the needed indentations are not added.
+It is great to follow this rule. But since `-` is a special character, most YAML parsers are flexible to handle the situation even the needed indentations are not added.
+# 3. Comment
+`hifiyaml` favors leading comment lines, which immediately precede a YAML block.  
+In the following example, the comment `# BUMP BEC` will be included in the `- convariance:` block instead of the `components:` block.
+```
+background error:
+  covariance model: hybrid
+  components:
+  # BUMP BEC
+  - covariance:
+      covariance model: SABER
+```
+But one make it belong to the `components:` block by adding extra empty line after the comment as follows:
+```
+background error:
+  covariance model: hybrid
+  components:
+  # list of covariance models
+
+  - covariance:
+      covariance model: SABER
+```
+Note: 
+a. in-line comments are treated as is, no special attention, such as:
+```
+background error:
+  covariance model: hybrid   # hybrid data assimilation
+```
+b. It is always recommended to align the comment with related YAML block, such as:
+```
+background error:
+  covariance model: hybrid
+  components:
+  # BUMP BEC
+  - covariance:
+      covariance model: SABER
+```
+instead of
+```
+background error:
+  covariance model: hybrid
+  components:
+# BUMP BEC
+  - covariance:
+      covariance model: SABER
+```
+Nevertheless, `hifiyaml` can handle inconsistent comments, but it will try to do alignments when dump(..), modify(..) etc.
+
+4. Empty lines
+Empty lines may be used to increase the readability of a YAML file.   
+In `hifiyaml`, a YAML block does not have leading empty lines. So all empty lines will be treated as trailing empty lines.
+
+5. Modify a list element
+`hifiyaml` parses YAML files in the unit of lines, so when modifying a list element, be sure to include the leading `- ` in the new block to be used as a replacement. For example, if we plan to modify the first convariance model, in the replacement YAML block, we need to include `- ` before `covariance:`
+```
+- covariance:
+    covariance model: SABER
+    saber central block:
+      saber block name: BUMP_NICAS
+```
+NOTE: If one wants to modify list of list (of list ...), one needs to do that based on the first list block.
+For the following example, `drop(data, "0")` and `drop(data, "0/0/0")` operate on the same line
+```
+- - - var_name: Temperature
+```
