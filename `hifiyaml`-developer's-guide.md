@@ -118,7 +118,7 @@ For example, we can retrieve the `Temporal Thinning` filter block directly in an
 get_start_pos(data, linestr="- filter: Temporal Thinning", ignore_error=True)
 ```
 This is usually used when the given `linestr` is unique in a YAML block otherwise if only finds the fist occurrence. One may iterate this process to find the nth occurrence.
-# 7. Flow style and block style of a list
+# 7. Flow style and block style of a list or dictionary
 Flow style: 
 ```
 numbers: [1, 2, 3,
@@ -131,3 +131,14 @@ numbers:
   - 2
   - 3
 ```
+Similarly, we have flow style and block style for a dictionary:
+```
+person: {name: Alice, age: 30, city: Denver}
+```
+```
+person:
+  name: Alice
+  age: 30
+  city: Denver
+```
+For the flow style, `hifiyaml` supports operating on the whole line instead of individual blocks.
