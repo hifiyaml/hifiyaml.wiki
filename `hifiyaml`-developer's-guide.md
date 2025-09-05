@@ -147,3 +147,7 @@ person:
   city: Denver
 ```
 For the flow style, `hifiyaml` supports operating on the whole line instead of individual blocks.
+
+# 9. Need more capabilities?
+`hifiyaml` provides a list of lines. If a capability is not provided by `hifiyaml`, one can always use existing functions to find the location of the target block and then do more granularity processing using Python.    
+`hifiyaml` welcomes contributions of more capabilities.
