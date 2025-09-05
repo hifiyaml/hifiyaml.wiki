@@ -111,3 +111,23 @@ For the following example, `drop(data, "0")` and `drop(data, "0/0/0")` operate o
 ```
 - - - var_name: Temperature
 ```
+# 6. get the start position of a plain linestr
+For `def get_start_pos(data, querystr="", ignore_error=False, linestr="")`, most time, we use `querystr` to reach a YAML block by descending the YAML tree structure. But since `hifiyaml` operates in unit of lines, we can find the start position of a given line directly by passing a `linestr`.
+For example, we can retrieve the `Temporal Thinning` filter block directly in an observer without tracking through the tree structure.
+```
+get_start_pos(data, linestr="- filter: Temporal Thinning", ignore_error=True)
+```
+This is usually used when the given `linestr` is unique in a YAML block otherwise if only finds the fist occurrence. One may iterate this process to find the nth occurrence.
+# 7. Flow style and block style of a list
+Flow style: 
+```
+numbers: [1, 2, 3,
+      4, 5, 6]
+```
+Block style:
+```
+numbers:
+  - 1
+  - 2
+  - 3
+```
