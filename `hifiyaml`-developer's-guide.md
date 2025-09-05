@@ -25,7 +25,7 @@ variational:
 ```
 # 2. YAML block
 `hifiyaml` treats a series of lines at the same indentation level as a YAML block, which can be the whole YAML data of a part of it.    
-For the example in 1, all the following parts are YAML blocks
+For the example in 1, all the following parts are YAML blocks:
 ```nml_file: ./namelist.atmosphere
 ```
 ```
@@ -34,8 +34,8 @@ streams_file: ./streams.atmosphere
 deallocate non-da fields: true
 interpolation type: unstructured
 ```
-Note: If no required extra indentations before a `-`, `hifiyaml` will add them internally, i.e. `-` will always be indented inside `hifiyaml`.    
-For the example in 1, the `iteration:` dictionary entry should actually be as follows (i.e. add two indentations after the `iterations:` line:
+Note: `-` always means starting a child level from an ancestor even it is not indented as expected.    
+For the example in 1, the `iterations/0` list entry should be as follows (i.e. add two indentations after the `iterations:` line:
 ```
   iterations:
     - geometry:
@@ -46,4 +46,4 @@ For the example in 1, the `iteration:` dictionary entry should actually be as fo
       gradient norm reduction: 1e-3
       ninner: 50
 ```
-Strictly, one needs to follow this indentation rule when creating a YAML file. But since `-` is a special character, so most YAML parsers are flexible to handle this inconsistent indentation.
+It is great to follow this rule. But since `-` is a special character, so most YAML parsers are flexible to handle the situation even the needed indentations are not added.
