@@ -115,6 +115,16 @@ options: {debug: true, verbose: false}
 
 `hifiyaml` treats the entire line as a single opaque unit and hence need to modify the whole line together.
 
+### 2.7. Special Characters (`&xxxx;`)
+
+```yaml
+&@x20;
+&#58;
+&amp;
+```
+
+These are XML/HTML-style character references sometimes found in YAML files. `hifiyaml` preserves them as-is (they are part of the line text).
+
 ---
 
 ## 3. How hifiyaml Handles Each Element

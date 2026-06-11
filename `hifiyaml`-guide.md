@@ -251,63 +251,85 @@ Remove leading empty lines from a block (in-place).
 
 ## 7. Edge Cases & Limitations
 
-- **Flow-style** (`[1, 2, 3]`, `{a: 1}`): Treated as a single opaque line
+- **Flow-style** (`[1, 2, 3]`, `{a: 1}`): Treated as a single opaque line (see section 8)
 - **List of lists** (`- - - value`): Only the outermost list index is navigable
 - **Multi-document YAML** (`---`/`...`): Works if keys are unique across documents
 - **`- ` assumption**: Assumes exactly 2 characters for the list marker
 - **Duplicate keys**: Only the first occurrence is found
 - **`linestr` search**: Finds only the first matching line in the search range
 
-# 5. Empty lines
-Empty lines may be used to increase the readability of a YAML file.   
+---
+
+## 8. Empty Lines
+
+Empty lines may be used to increase the readability of a YAML file.
 In `hifiyaml`, a YAML block does not have leading empty lines. So all empty lines will be treated as trailing empty lines.
 
-# 6. Modify a list element
-`hifiyaml` parses YAML files in the unit of lines, so when modifying a list element, be sure to include the leading `- ` in the new block, which will be used as a replacer. For example, if we plan to modify the first convariance model, we need to include `- ` before `covariance:` in the replacer YAML block:
-```
+---
+
+## 9. Modifying a List Element
+
+`hifiyaml` parses YAML files in the unit of lines, so when modifying a list element, be sure to include the leading `- ` in the new block. For example, if we plan to modify the first covariance model, we need to include `- ` before `covariance:` in the replacer YAML block:
+```yaml
 - covariance:
     covariance model: SABER
     saber central block:
       saber block name: BUMP_NICAS
 ```
-NOTE: If one wants to modify a list of list (of list ...), one can do that based on the first list block.    
-For the following example, `drop(data, "0")` and `drop(data, "0/0/0")` operate on the same line
-```
+
+**NOTE:** If one wants to modify a list of list (of list ...), one can do that based on the first list block.
+For the following example, `drop(data, "0")` and `drop(data, "0/0/0")` operate on the same line:
+```yaml
 - - - var_name: Temperature
 ```
-# 7. get the start position of a plain linestr
-For the `def get_start_pos(data, querystr="", ignore_error=False, linestr="")` function, most time, we use `querystr` to reach a YAML block by descending the YAML tree structure. But since `hifiyaml` operates in unit of lines, we can also find the start position of a given line directly based on a `linestr`.
-For example, we can retrieve the `Temporal Thinning` filter block directly in an observer without tracking through the tree structure.
-```
-get_start_pos(data, linestr="- filter: Temporal Thinning", ignore_error=True)
-```
-This is usually used when the given `linestr` is unique in a YAML block otherwise it only finds the fist occurrence. One may iterate this process to find the nth occurrence.
 
-# 8. Flow style and block style of a list or dictionary
-Flow style: 
+---
+
+## 10. Finding a Block by `linestr`
+
+For the `get_start_pos(data, querystr="", stop_on_error=False, linestr="")` function, most of the time we use `querystr` to reach a YAML block by descending the tree structure. But since `hifiyaml` operates in the unit of lines, we can also find the start position of a given line directly based on a `linestr`.
+
+For example, we can retrieve the `Temporal Thinning` filter block directly without tracking through the tree:
+```python
+pos, err = hy.get_start_pos(data, linestr="- filter: Temporal Thinning")
 ```
+
+This is usually used when the given `linestr` is unique in a YAML block — otherwise it only finds the first occurrence. One may iterate this process to find the nth occurrence.
+
+---
+
+## 11. Flow Style vs Block Style
+
+**Flow style:**
+```yaml
 numbers: [1, 2, 3,
       4, 5, 6]
 ```
-Block style:
-```
+**Block style:**
+```yaml
 numbers:
   - 1
   - 2
   - 3
 ```
-Similarly, we have flow style and block style for a dictionary:
-```
+
+Similarly for dictionaries:
+```yaml
 person: {name: Alice, age: 30, city: Denver}
 ```
-```
+```yaml
 person:
   name: Alice
   age: 30
   city: Denver
 ```
-For the flow style, `hifiyaml` supports operating on the whole line instead of individual blocks.
 
-# 9. Need more capabilities?
-`hifiyaml` provides a list of lines. If a capability is not provided by `hifiyaml`, one can always use existing functions to find the location of the target block and then do more granularity processing using Python.    
+For the flow style, `hifiyaml` supports operating on the whole line instead of individual elements within it.
+
+---
+
+## 12. Need More Capabilities?
+
+`hifiyaml` provides a list of lines. If a capability is not provided by `hifiyaml`, one can always use existing functions to find the location of the target block and then do more granular processing using Python.
+
 `hifiyaml` welcomes contributions of more capabilities.
