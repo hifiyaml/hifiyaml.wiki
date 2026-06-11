@@ -1,9 +1,35 @@
-# 1. `querystr`
-`hifiyaml` treats a YAML file as a list of lines (or strings with trailing empty spaces stripped).  
+# `hifiyaml` Guide
 
-A YAML file contains data in a tree data-structure. When we want to get a final scalar value, we start from a `root key` (or `root index`), descend along a path to the final leaf scalar.    
-In the following example YAML file, `variational/iterations/0/geometry/nml_file` is the descending path to get the scalar `./namelist.atmosphere1`. Such a path is called a `querystr` in `hifiyaml`.
+## 1. Core Data Model
+
+`hifiyaml` treats a YAML file as a Python `list[str]` — each element is one line (trailing whitespace stripped). All operations work on this list directly.
+
+```python
+import hifiyaml as hy
+
+data = hy.load("config.yaml")   # returns list[str]
+# data[0] = "cost function:"
+# data[1] = "  cost type: 3D-Var"
+# ...
 ```
+
+---
+
+## 2. Query String (`querystr`)
+
+A `/`-separated path describing how to descend the YAML tree to reach a target block.
+
+```
+"cost function/background error/components/1/covariance/members from template"
+```
+
+**Rules:**
+- Each segment is either a **dictionary key** (matched by `key:` in the line) or a **list index** (an integer, 0-based, counting `- ` entries)
+- Leading/trailing `/` are stripped automatically
+- Segments are matched sequentially — each narrows the search range
+
+**Example YAML:**
+```yaml
 variational:
   minimizer:
     algorithm: DRPCG
@@ -23,36 +49,39 @@ variational:
     gradient norm reduction: 1e-3
     ninner: 50
 ```
-# 2. YAML block
-`hifiyaml` treats a series of lines at the same indentation level as a YAML block. It can be the whole YAML data or only a small part of it.    
-For the example in 1, all the following parts are YAML blocks:
-```
+
+| querystr | Target |
+|----------|--------|
+| `"variational/minimizer/algorithm"` | `algorithm: DRPCG` |
+| `"variational/iterations/0/geometry"` | First geometry block |
+| `"variational/iterations/0/geometry/nml_file"` | `nml_file: ./namelist.atmosphere1` |
+| `"variational/iterations/1"` | The entire second list element |
+
+---
+
+## 3. YAML Block
+
+A contiguous range of lines `data[pos1:pos2]` belonging to a single node and all its children. The block boundary is determined by indentation: it ends when the next line at the same or lesser indentation is found (a peer or ancestor).
+
+All the following are valid blocks:
+```yaml
 nml_file: ./namelist.atmosphere
 ```
+```yaml
+geometry:
+  nml_file: ./namelist.atmosphere
+  streams_file: ./streams.atmosphere
+  deallocate non-da fields: true
+  interpolation type: unstructured
 ```
-nml_file: ./namelist.atmosphere
-streams_file: ./streams.atmosphere
-deallocate non-da fields: true
-interpolation type: unstructured
-```
-# 3. Indentation of a list
-Strictly, we should always indent the list entries, i.e. `-` should start at a child level from an ancestor.
-For the example in 1, the `iterations/0` list entry should be as follows (i.e. add two indentations after the `iterations:` line):
-```
-  iterations:
-    - geometry:
-        nml_file: ./namelist.atmosphere
-        streams_file: ./streams.atmosphere
-        deallocate non-da fields: true
-        interpolation type: unstructured
-      gradient norm reduction: 1e-3
-      ninner: 50
-```
-It is great to follow this rule. But since `-` is a special character, most YAML parsers are flexible to handle the situation even the needed indentations are not added (such as the example in 1).
-# 4. Comment
-`hifiyaml` favors leading comment lines. It indicates the comment lines immediately precede a YAML block without being interrupted by any non-comment lines.  
-In the following example, the comment `# BUMP BEC` will be included in the `- convariance:` block instead of the `components:` block.
-```
+
+---
+
+## 4. Comment Handling
+
+`hifiyaml` associates **leading comment lines** (immediately preceding a block, at ≤ same indentation) with the block below them.
+
+```yaml
 background error:
   covariance model: hybrid
   components:
@@ -60,43 +89,174 @@ background error:
   - covariance:
       covariance model: SABER
 ```
-But one can explicitly make it belong to a given block by adding extra empty line before/after the comment as follows:
-```
-background error:
-  covariance model: hybrid
+Here `# BUMP BEC` belongs to the `- covariance:` block.
+
+To make a comment belong to a parent block, add an empty line after it:
+```yaml
   components:
   # list of covariance models
 
   - covariance:
       covariance model: SABER
 ```
-In the above example, the comment line `# list of covariance models` belongs to the `components:` block.  
+Now `# list of covariance models` belongs to the `components:` block.
 
-Note:     
-a. in-line comments are treated as is, no special attention, such as:
+**Notes:**
+- Inline comments are preserved as-is (they're part of the line string)
+- Comment indentation is often inconsistent in real files — hifiyaml handles this gracefully
+- It is recommended to align comments with the related block
+
+---
+
+## 5. Indentation of Lists
+
+Strictly, `-` should be indented as a child:
+```yaml
+iterations:
+  - geometry:
+      nml_file: ./namelist.atmosphere
 ```
-background error:
-  covariance model: hybrid   # hybrid data assimilation
+
+But YAML allows the common shorthand where `-` is at the same level:
+```yaml
+iterations:
+- geometry:
+    nml_file: ./namelist.atmosphere
 ```
-b. It is always recommended to align the comment line with related YAML block, such as:
+
+`hifiyaml` handles both styles. 
+
+---
+
+## 6. API Reference
+
+### `load(fpath, replacements=None, pattern=r"@(\w+)@")`
+
+Read a YAML file into `list[str]`. Optionally substitute template variables.
+
+```python
+data = hy.load("config.yaml")
+
+# With @VAR@ substitution
+data = hy.load("template.yaml", replacements={
+    "analysisDate": "2024-01-15T00:00:00Z",
+    "outputDir": "/data/output"
+})
+
+# With custom pattern (e.g., {{VAR}})
+data = hy.load("template.yaml", replacements=reps, pattern=r"\{\{\s*(\w+)\s*\}\}")
 ```
-background error:
-  covariance model: hybrid
-  components:
-  # BUMP BEC
-  - covariance:
-      covariance model: SABER
+
+### `get(data, querystr, do_dedent=False)`
+
+Extract a block as a new list (includes leading comments).
+
+```python
+block = hy.get(data, "cost function/geometry")
+block = hy.get(data, "cost function/geometry", do_dedent=True)  # remove parent indentation
+full = hy.get(data, "")  # entire document
 ```
-instead of
+
+### `dump(data, querystr="", fpath=None, do_dedent=False)`
+
+Print a block to stdout or write to a file.
+
+```python
+hy.dump(data, "cost function/geometry")                           # stdout
+hy.dump(data, "cost function/geometry", "geometry.yaml")          # to file
+hy.dump(data, "cost function/geometry", do_dedent=True)           # stdout, dedented
 ```
-background error:
-  covariance model: hybrid
-  components:
-# BUMP BEC
-  - covariance:
-      covariance model: SABER
+
+### `drop(data, querystr)`
+
+Remove a block from data in-place (including leading comments).
+
+```python
+hy.drop(data, "cost function/jb evaluation")
 ```
-Nevertheless, `hifiyaml` can handle inconsistent comment indentations, but it will try to do alignments when possible in the dump(..), modify(..) etc functions.
+
+### `modify(data, querystr, newblock)`
+
+Replace a block with new content (string or list). Handles indentation alignment automatically.
+
+```python
+# Single-line replacement
+hy.modify(data, "cost function/time window/begin", "begin: '2024-06-15T00:00:00Z'")
+
+# Multi-line replacement (string)
+new_geo = """\
+geometry:
+  nml_file: ./namelist.new
+  streams_file: ./streams.new"""
+hy.modify(data, "cost function/geometry", new_geo)
+
+# Replacement from a file
+newblock = hy.load("new_geometry.yaml")
+hy.modify(data, "cost function/geometry", newblock)
+```
+
+### `get_start_pos(data, querystr="", stop_on_error=False, linestr="")`
+
+Find the starting line index of a block. Returns `(position, error_message)`.
+
+```python
+pos, err = hy.get_start_pos(data, "cost function/geometry")
+
+# Find by line content
+pos, err = hy.get_start_pos(data, linestr="- filter: Temporal Thinning")
+```
+
+### `next_pos(data, pos, querystr="")`
+
+Find the end boundary (exclusive) of a block starting at `pos`.
+
+```python
+pos1, _ = hy.get_start_pos(data, "cost function/geometry")
+pos2 = hy.next_pos(data, pos1, "cost function/geometry")
+# data[pos1:pos2] is the complete block
+```
+
+### `text_to_yblock(text)`
+
+Convert a multi-line string to a list of lines.
+
+```python
+block = hy.text_to_yblock("key1: value1\nkey2: value2")
+```
+
+### `dedent(block)`
+
+Remove common leading indentation from a block (in-place). Skips comment lines when determining indentation.
+
+```python
+block = ['    host: localhost', '    port: 5432']
+hy.dedent(block)
+# block is now ['host: localhost', 'port: 5432']
+```
+
+### `strip_indentations(ystr)`
+
+Parse the indentation of a single line. Returns `(nspace, spaces_str, stripped_content)`.
+
+```python
+nspace, spaces, content = hy.strip_indentations("    host: localhost")
+# nspace=4, spaces="    ", content="host: localhost"
+```
+
+### `strip_leading_empty_lines(block)`
+
+Remove leading empty lines from a block (in-place).
+
+---
+
+## 7. Edge Cases & Limitations
+
+- **Flow-style** (`[1, 2, 3]`, `{a: 1}`): Treated as a single opaque line
+- **List of lists** (`- - - value`): Only the outermost list index is navigable
+- **Multi-document YAML** (`---`/`...`): Works if keys are unique across documents
+- **`- ` assumption**: Assumes exactly 2 characters for the list marker
+- **Duplicate keys**: Only the first occurrence is found
+- **`linestr` search**: Finds only the first matching line in the search range
 
 # 5. Empty lines
 Empty lines may be used to increase the readability of a YAML file.   

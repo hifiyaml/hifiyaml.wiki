@@ -1,82 +1,131 @@
-# 1. Basic YAML elements
-A YAML file is a text file containing many lines of strings.  
-At each line, it has the following possibilities:
-1. A scalar
-```
+# YAML Elements
+
+A reference of YAML syntax elements and how `hifiyaml` handles them.
+
+---
+
+## 1. Basic Elements
+
+A YAML file is a text file. Each line is one of:
+
+### Scalar (bare value)
+```yaml
 Alice
 ```
-2. A dictionary key only,  ending with `:`
-```
+
+### Dictionary key only (ends with `:`)
+```yaml
 output:
 ```
 
-3. A dictionary `key:value` pair
-```
+### Dictionary key-value pair
+```yaml
 filename: mpasout.nc
 ```
-4. A list: for 1-4, adding a leading `-` to make it an element of a list
-```
-- wate_vapor_mixing_ratio_wrt_moist_air
-......
-- geometry:
-  .....
-- filter: Bounds Check
-...
-- - 1
-  - 2
-  - 3
-```
-Note: if a line contains a bare `-`, it means `- ~` or `- null`, i.e. a list with one `null` element.
 
-5. A comment, starting with `#`
+### List element (prefixed with `- `)
+```yaml
+- water_vapor_mixing_ratio_wrt_moist_air
+- geometry:
+    nml_file: ./namelist.atmosphere
+- filter: Bounds Check
+    minvalue: 100
 ```
+
+A bare `-` means `- null` (a list element with a null value).
+
+### Comment (starts with `#`)
+```yaml
 # Bounds Check (ObsValue)
 ```
 
-Note: for all 1-5, they may have leading empty spaces and/or trailing comments.
-```
+### Lines with leading spaces and/or trailing comments
+```yaml
                   name: MetaData/timeOffset # units: s
 ```
 
-# 2. Special situations
-2.1. `&` anchor  
-```
+---
+
+## 2. Special Elements
+
+### 2.1. Anchors (`&`)
+
+Anchors save a YAML block for reuse via aliases.
+
+```yaml
 _member: &memberConfig
   date: &analysisDate '@analysisDate@'
-  state variables: &incvars [water_vapor_mixing_ratio_wrt_moist_air, air_pressure_at_surface, air_temperature]
+  state variables: &incvars [water_vapor_mixing_ratio_wrt_moist_air, air_pressure_at_surface]
   stream name: ensemble
 ```
-A anchor saves a YAML block (with indentation dedented) for future references (or aliasing).    
-Usually users define anchors to achieve some limited programming capability and should not expect `hifiyaml` to explicitly parse them.  
-Note: `&` must immediately precede the block you want to anchor. `- &anchor value` ← anchor a scalar block; `- &anchor`← anchor a list block (even with only a null element) or a dictionary block.
 
-2.2. `<<:` as a key (override)
-```
+**Rules:**
+- `&` must immediately precede the block to anchor
+- `- &anchor value` — anchors a scalar
+- `- &anchor` followed by indented content — anchors a list or dict block
+
+`hifiyaml` preserves anchors as-is (they are part of the line text) but does not resolve them.
+
+### 2.2. Aliases (`*`) and Merge Key (`<<:`)
+
+```yaml
 <<: *memberConfig
 ```
-It follows by an alias (or a reference, i.e *) to a anchor. It means to replace this line with the given anchor block.  
-2.3. `---` and `...`
-Starting and ending of a YAML document. A YAML file may contain several documents.
 
-2.4. `>`(fold, >+, >-), `|`(pipe) for multi-line scalars
-```
+This references an anchor. `hifiyaml` treats this as a normal key-value line — it does not expand aliases.
+
+### 2.3. Document Markers (`---` and `...`)
+
+Start and end of a YAML document. A single file may contain multiple documents. `hifiyaml` does not explicitly handle multi-document files, but works fine if keys are unique across documents.
+
+### 2.4. Multi-line Scalars (`>`, `|`)
+
+```yaml
 comments: >
   First,
   Second.
+
+script: |
+  echo "hello"
+  echo "world"
 ```
 
-2.5. `!!` YAML tags
-This is used to explicitly define the type of a scalar
-```
+Variants: `>` (fold), `>+` (fold, keep trailing newlines), `>-` (fold, strip), `|` (literal).
+
+`hifiyaml` treats these as a block of lines determined by indentation — it does not parse the scalar semantics.
+
+### 2.5. YAML Tags (`!!`)
+
+Explicit type declarations:
+```yaml
 info:
   - name: !!str Alice
   - year: !!int 2008
   - renewed: !!bool false
 ```
 
-2.6. `&xxxx;` special character
+`hifiyaml` preserves tags as part of the line text.
+
+### 2.6. Flow-style Collections
+
+```yaml
+variables: [temp, pressure, humidity]
+options: {debug: true, verbose: false}
 ```
-&@x20;
-&#58;
-&amp;
-```
+
+`hifiyaml` treats the entire line as a single opaque unit. You cannot navigate into individual elements within flow-style syntax — modify the whole line instead.
+
+---
+
+## 3. How hifiyaml Handles Each Element
+
+| Element | Handling |
+|---------|----------|
+| Key-value pairs | Navigable via querystr (`"parent/key"`) |
+| List elements | Navigable via integer index (`"parent/0"`) |
+| Comments | Preserved; leading comments attach to the block below |
+| Anchors/Aliases | Preserved as line text; not resolved |
+| Flow collections | Treated as single opaque lines |
+| Multi-line scalars | Treated as indented block of lines |
+| Tags (`!!`) | Preserved as part of line text |
+| Document markers | Preserved; not used for navigation |
