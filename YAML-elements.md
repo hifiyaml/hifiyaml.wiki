@@ -113,7 +113,7 @@ variables: [temp, pressure, humidity]
 options: {debug: true, verbose: false}
 ```
 
-`hifiyaml` treats the entire line as a single opaque unit. You cannot navigate into individual elements within flow-style syntax — modify the whole line instead.
+`hifiyaml` treats the entire line as a single opaque unit and hence need to modify the whole line together.
 
 ---
 
